@@ -1,7 +1,19 @@
 # Ảnh sinh bằng AI
 
-- Model / công cụ:
+- Model / công cụ: `SG161222/Realistic_Vision_V5.1_noVAE` chạy trên Google Colab (GPU Tesla T4), độ phân giải `768×432`, scheduler `DPMSolverMultistepScheduler` (`use_karras_sigmas=True`, `algorithm_type="dpmsolver++"`, `final_sigmas_type="sigma_min"`), `num_inference_steps=25`, `guidance_scale=7.0`. Gán nhãn khởi tạo bằng YOLOv8s (`conf=0.35`, lọc box `< 20×20 px`) và rà soát, xóa box nhiễu qua giao diện `scripts/label_ai.py` (xuất 92 box gồm `61 car`, `26 person`, `5 bus` trong `ai_images/boxes.xml`).
 - Prompt (ghi các prompt đã dùng):
-- Số ảnh sinh ra:            Số ảnh giữ lại:
+  - **Negative prompt chung:** `(deformed iris, deformed pupils, semi-realistic, cgi, 3d, render, sketch, cartoon, drawing, anime:1.4), text, close up, cropped, out of frame, worst quality, low quality, jpeg artifacts, ugly, duplicate, morbid, mutilated, extra fingers, mutated hands, poorly drawn hands, poorly drawn face, mutation, deformed, blurry, dehydrated, bad anatomy, bad proportions, extra limbs, cloned face, disfigured, gross proportions, malformed limbs, missing arms, missing legs, extra arms, extra legs, fused fingers, too many fingers, long neck, aerial view, drone shot`
+  - **G1 (Trẻ em từ sau xe buýt):** `RAW photo, first-person dashcam view from car windshield, narrow Vietnamese residential street, a young child suddenly stepping out from behind a parked city bus, motorbikes parked on sidewalk, realistic lighting, 8k uhd, dslr`
+  - **G2 (Đêm mưa, người qua đường):** `RAW photo, first-person dashcam view, Hanoi street at night in heavy rain, pedestrian wearing raincoat crossing the road, bright car headlights, wet asphalt road reflections, 8k uhd, realistic dashcam footage`
+  - **G3 (Ngõ hẹp ban ngày):** `RAW photo, first-person dashcam view, narrow Vietnamese alley, parked cars on side, people walking and motorbikes, tangled overhead electric wires, daytime, natural lighting, 8k uhd`
+  - **G4 (Sương mù / Ngược sáng):** `RAW photo, first-person dashcam view, Vietnamese road in dense morning fog, blurred city bus and cars ahead with red tail lights, a person walking on roadside, low visibility, 8k uhd`
+  - **G5 (Giờ tan tầm đông đúc):** `RAW photo, first-person dashcam view, crowded Vietnamese city street at rush hour, city buses, cars, dense motorbike traffic, pedestrians crossing, 8k uhd, realistic street photography`
+- Số ảnh sinh ra: 30 (6 ảnh/nhóm từ `g1` đến `g5`)            Số ảnh giữ lại: 23 (G1: 5, G2: 5, G3: 5, G4: 4, G5: 4; đã loại 7 ảnh gồm `g1_01.png`, `g2_01.png`, `g3_04.png`, `g4_01.png`, `g4_03.png`, `g5_04.png`, `g5_05.png`).
 - Lỗi thường gặp ở ảnh AI:
+  - **Khó nhận diện người trong đêm mưa và khi bị che ô (nhóm G2):** Ánh sáng yếu kết hợp phản xạ đèn trên mặt đường ướt làm giảm độ tương phản của người đi bộ mặc đồ tối màu hoặc cầm ô che khuất thân trên (như `g2_06.png`, `g2_02.png`), khiến nhận diện tự động dễ bỏ sót.
+  - **Sai lệch góc nhìn camera (nhóm G5):** Một số ảnh giờ tan tầm bị nâng cao góc máy giống góc nhìn từ trên cầu vượt/tầng cao nhìn xuống thay vì góc nhìn ngang tầm kính lái dashcam (đã loại bỏ `g5_04.png`, `g5_05.png`).
+  - **Mất chi tiết vật thể trong sương mù / ở xa (nhóm G4, G3):** Một số ảnh sương mù dày (`g4_01.png`, `g4_03.png`) chỉ thấy vệt đèn phơi sáng mà mất hình dạng phương tiện; các chữ trên biển hiệu, biển số xe và vật thể ở cuối ngõ sâu bị nhòe.
+  - **Hạn chế về tương tác tình huống cụ thể (nhóm G1):** Khó ép model sinh chính xác khoảnh khắc trẻ em bước đột ngột ngay trước mũi xe buýt đang đỗ; ngoài ra ở góc nhìn có dính taplo xe (`g1_06.png`), bộ nhận diện tự động dễ nhận nhầm phần taplo cabin thành một chiếc `car`.
 - So với ảnh CARLA, ảnh AI hơn gì và kém gì:
+  - **Hơn:** Tái hiện sát bối cảnh giao thông Việt Nam thực tế (ngõ hẹp, dây điện chằng chịt, mật độ xe máy, phản xạ mặt đường ướt ban đêm, sương mù dày) với độ đa dạng hình ảnh cao, khắc phục được tình trạng lặp lại một bối cảnh và một mẫu nhân vật như 30 ảnh CARLA S-01.
+  - **Kém:** Không có sẵn nhãn 2D box, mask phân vùng và chỉ số `visibility` xuất tự động chính xác đến từng pixel như CARLA; tốn công lọc bỏ ảnh lỗi góc nhìn/thiếu chủ thể, không gán sẵn thuộc tính `occluded` khi chạy pre-label tự động, và dễ phát sinh box nhiễu (nhận nhầm taplo xe, gán trùng `bus` và `car`) nếu không rà soát lại.
